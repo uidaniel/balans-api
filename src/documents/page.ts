@@ -416,6 +416,33 @@ const money = (doc: PublicDocument, kobo: number, minor: number | null): string 
   doc.foreign && minor !== null ? formatMoney(minor, doc.foreign.currency) : formatNaira(kobo);
 
 /**
+ * A share of an invoice priced abroad, in the currency it was agreed in.
+ *
+ * The same fraction of the agreed total, not the naira run back through the
+ * rate. The first deposit invoice from Kenya (3 December 2026) showed its
+ * deposit as KSh 37,500.01, half of KSh 75,000 by way of the rate's rounding.
+ */
+function agreedShareMinor(doc: PublicDocument, kobo: number): number {
+  const f = doc.foreign!;
+  const agreed = agreedTotalMinor(f.amountMinor, doc.subtotalKobo, doc.vatKobo);
+  if (doc.totalKobo <= 0) return Math.round(kobo / (f.rate || 1));
+  return Math.round((agreed * kobo) / doc.totalKobo);
+}
+
+/**
+ * Each part of a split invoice priced abroad, in the agreed currency.
+ *
+ * The last part takes what is left, so the parts always add up to the total
+ * on the headline: thirds of $100 are $33.33, $33.33 and $33.34.
+ */
+function partsMinor(doc: PublicDocument): number[] {
+  const agreed = agreedTotalMinor(doc.foreign!.amountMinor, doc.subtotalKobo, doc.vatKobo);
+  const shares = doc.parts.map((p) => agreedShareMinor(doc, p.amountKobo));
+  if (shares.length > 1) shares[shares.length - 1] = agreed - shares.slice(0, -1).reduce((a, b) => a + b, 0);
+  return shares;
+}
+
+/**
  * The sentence under the headline on an invoice priced abroad (section 9).
  *
  * It has to say three things and no more. What will actually be charged,
@@ -728,6 +755,14 @@ function partsBlock(doc: PublicDocument, today: Civil): string {
    */
   const quote = doc.type === "quote";
 
+  /*
+   * In the invoice's own currency, like the headline above them. These were
+   * always naira, so a KSh 75,000 invoice (3 December 2026) showed its client
+   * a deposit of ₦392,247: a figure in a currency they never agreed to, a
+   * few centimetres under the one they did.
+   */
+  const minor = doc.foreign ? partsMinor(doc) : null;
+
   const rows = doc.parts
     .map((p, i) => {
       const done = p.status === "paid";
@@ -745,7 +780,7 @@ function partsBlock(doc: PublicDocument, today: Civil): string {
         <span class="who">${esc(p.label)}${tag ? `<span class="tag">${tag}</span>` : ""}${
           on ? `<span class="on">${esc(on)}</span>` : ""
         }</span>
-        <span class="amt">${formatNaira(p.amountKobo)}</span>
+        <span class="amt">${money(doc, p.amountKobo, minor ? minor[i]! : null)}</span>
       </div>`;
     })
     .join("");
@@ -985,7 +1020,11 @@ function ownDetailsBlock(doc: PublicDocument, amount: number, partLabel: string 
     ? formatMoney(
         doc.amountPaidKobo === 0 && amount === doc.totalKobo
           ? agreedTotalMinor(doc.foreign.amountMinor, doc.subtotalKobo, doc.vatKobo)
-          : Math.round(amount / (doc.foreign.rate || 1)),
+          : (() => {
+              // The part being paid, as the rows above show it, so the two agree.
+              const i = doc.parts.findIndex((p) => p.status === "payable" && p.amountKobo === amount);
+              return i >= 0 ? partsMinor(doc)[i]! : agreedShareMinor(doc, amount);
+            })(),
         doc.foreign.currency,
       )
     : formatNaira(amount);

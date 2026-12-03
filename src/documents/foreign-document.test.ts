@@ -299,3 +299,56 @@ describe("where a card payer's receipt goes", () => {
     assert.match(routes, /return again\("email"\)/, "a card payment goes ahead with nowhere for the receipt");
   });
 });
+
+/*
+ * A deposit invoice priced abroad (3 December 2026): KSh 75,000, half now.
+ * The rows under the headline said ₦392,247 each, to a client in Kenya, and
+ * the "How to pay" line said KSh 37,500.01.
+ */
+describe("the parts of a split invoice priced abroad", () => {
+  const part = (i: number, amountKobo: number, status: "payable" | "pending") => ({
+    id: `p${i}`,
+    position: i,
+    label: i === 0 ? "50% deposit" : "Balance",
+    amountKobo,
+    status,
+    paidAt: null,
+    dueOn: i === 0 ? null : { y: 2026, m: 12, d: 26 },
+  });
+  const kenya = (over: Partial<PublicDocument> = {}) =>
+    page({
+      lines: [{ description: "Furnished apartment", qty: 1, unitAmountKobo: 784_494_00, amountKobo: 784_494_00, originalAmountMinor: 75_000_00 }],
+      subtotalKobo: 784_494_00,
+      totalKobo: 784_494_00,
+      foreign: { currency: "KES", amountMinor: 75_000_00, rate: 784_494_00 / 75_000_00 },
+      parts: [part(0, 392_247_00, "payable"), part(1, 392_247_00, "pending")],
+      paymentDetails: "0111218204\nMpesa",
+      ...over,
+    } as Partial<PublicDocument>);
+
+  it("shows each part in the agreed currency, never naira", () => {
+    const html = renderDocument(kenya(), TODAY, { token: "a".repeat(32) });
+    const parts = html.slice(html.indexOf('class="parts"'), html.indexOf("How to pay"));
+    assert.doesNotMatch(parts, /₦392,247/);
+    assert.equal(parts.match(/KSh\s?37,500\.00/g)?.length, 2);
+  });
+
+  it("asks for exactly half, not a cent over", () => {
+    const html = renderDocument(kenya(), TODAY, { token: "a".repeat(32) });
+    assert.match(html, /KSh\s?37,500\.00 to/);
+    assert.doesNotMatch(html, /37,500\.01/);
+  });
+
+  it("parts that do not divide evenly still add up to the total", () => {
+    const html = renderDocument(
+      page({
+        parts: [part(0, 221_166_67, "payable"), part(1, 221_166_67, "pending"), part(2, 221_166_66, "pending")],
+      } as Partial<PublicDocument>),
+      TODAY,
+      { token: "a".repeat(32) },
+    );
+    const parts = html.slice(html.indexOf('class="parts"'), html.indexOf('class="parts"') + 3000);
+    assert.equal(parts.match(/\$166\.67/g)?.length, 2);
+    assert.equal(parts.match(/\$166\.66/g)?.length, 1);
+  });
+});
