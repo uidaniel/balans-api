@@ -145,7 +145,8 @@ export function applyBrand(html: string, brand: string | null | undefined): stri
   // Not "I've paid": it is an outline with no fill, drawn in the colour of
   // the card it sits on. Forced to white it was white on a white card, and
   // on every Pro page with a colour, the client had no button to say they
-  // had paid (3 December 2026).
-  const rule = `<style>button.pay-btn,a.pay-btn,button.tcopy:not(.claim-btn){color:${on}!important}</style>`;
+  // had paid (3 December 2026). Its "Yes, I've paid" in the popup is a
+  // filled button like the others, so it does take the colour.
+  const rule = `<style>button.pay-btn,a.pay-btn,button.tcopy:not(.claim-btn),.confirm-yes{color:${on}!important}</style>`;
   return swapped.includes("</head>") ? swapped.replace("</head>", `${rule}</head>`) : swapped + rule;
 }

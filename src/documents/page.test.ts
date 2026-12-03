@@ -617,6 +617,17 @@ describe("I've paid, on a page in the sender's colour", () => {
       }
     }
   });
+
+  // Gold fading into their colour, under near-black words.
+  it("its popup's Yes is their colour, flat, with words that read on it", () => {
+    const html = renderDocument(
+      doc({ plan: "pro", brandColor: "#213A36", paymentDetails: "0111218204\nMpesa" } as never),
+      TODAY,
+      { token: "a".repeat(32) },
+    );
+    assert.match(html, /[^{}]*\.confirm-yes[^{}]*\{background:#213A36;box-shadow:none\}/i);
+    assert.match(html, /[^{}]*\.confirm-yes[^{}]*\{color:#FFFFFF!important\}/i);
+  });
 });
 
 describe("one invitation, not two", () => {

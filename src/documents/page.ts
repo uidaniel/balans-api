@@ -681,7 +681,7 @@ export function renderDocument(...args: Parameters<typeof renderDocumentPage>): 
           `.note,.side .banner:not(.paid),.side .trybalans,.mrows,.pay.own .own-details{background:${k.page}}` +
           // The gold pill is a gradient from a lighter gold, which the swap
           // below would turn into gold-into-their-colour. Theirs, flat.
-          `button.pay-btn,a.pay-btn,button.tcopy{background:${k.c};box-shadow:none}</style></head>`,
+          `button.pay-btn,a.pay-btn,button.tcopy,.confirm-yes{background:${k.c};box-shadow:none}</style></head>`,
       )
     : html;
   const branded = applyBrand(band, doc.brandColor);
