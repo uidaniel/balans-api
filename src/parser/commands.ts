@@ -79,6 +79,12 @@ const EXACT: [RegExp, Intent][] = [
   [/^(n|no|nope|nah|cancel|cancel it|stop|wrong|not correct|e no correct|abort|no o)$/, "reject"],
   [/^(help|menu|options|what can you do|what do you do|abeg help|how does this work|how e dey work)$/, "help"],
   [/^(who owes me|who owe me|who dey owe me|debtors|debtor|outstanding|unpaid|who never pay|owing)\??$/, "debtors"],
+  // A payment said without a number (3 December 2026): "Paid", "He has paid",
+  // "Payment received", usually in reply to the card it is about. Which
+  // invoice is worked out from that card, or the only one open, and is always
+  // asked back ("Mark invoice 4 as paid?") before anything is marked.
+  [/^(?:yes,? )?(?:(?:he|she|they|client|my client|the client|it|its|it's|e)\s+)?(?:has |have |don |is |'?s |was |has been )?(?:already )?paid(?: (?:me|in full|already|now|o))?$/, "record_payment"],
+  [/^(?:the )?(?:payment|money|transfer) (?:has )?(?:been )?(?:received|done|made|confirmed|landed|entered|came|come in|don enter)$/, "record_payment"],
   [/^(status|my status|where we dey|any update)\??$/, "status"],
   [/^(summary|report|how much did i make|how far|my earnings|this month|total)\??$/, "summary"],
   [/^(settings|setting|my details|change bank|change my bank|update bank|my bank|account details|brand|branding|my brand|brand colou?rs?|customi[sz]e( my)? (brand|invoices?))$/, "settings"],
@@ -187,7 +193,10 @@ export type FaqKind = "how" | "safety";
 
 const FAQ: [RegExp, FaqKind][] = [
   [
-    /^(how does (?:this|it|balans) work|how (?:does|do) balans work|how do(?:es)? this work|what is balans|what(?:'s| is) this|what does balans do|how (?:do i|to) use (?:this|balans)|explain)$/,
+    // Widened 3 December 2026: "What is this for" and "What is balans all
+    // about", sent at the setup form, were read as declining it and as a
+    // business name. Both are this question.
+    /^(how does (?:this|it|balans) work|how (?:does|do) balans work|how do(?:es)? this work|what is balans|what(?:'s| is) this|what does balans do|how (?:do i|to) use (?:this|balans)|explain|what(?:'s| is) (?:this|balans|it)(?: (?:all|really))? (?:for|about|used for)|what (?:does|can) (?:this|it|you) do|what do you do|what are you|who are you|what is this app|tell me (?:more )?about (?:this|balans))$/,
     "how",
   ],
   [

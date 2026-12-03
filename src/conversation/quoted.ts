@@ -38,4 +38,4 @@ export async function quotedDocument(userId: string, waMessageId: string): Promi
 }
 
 /** The intents that are about one document and may take it from a quote. */
-export const QUOTABLE = new Set(["status", "cancel_document", "resend_document", "stop_reminders"]);
+export const QUOTABLE = new Set(["status", "cancel_document", "resend_document", "stop_reminders", "record_payment"]);

@@ -1965,6 +1965,24 @@ async function runEffects(
            * one open. Several open and none of those: asked, not guessed.
            */
           let target = effect.number;
+          /*
+           * "Edit this invoice" in reply to a card (3 December 2026): the one on
+           * that card, not the last one sent. A draft's card: it was never
+           * sent, so it changes by being told what to change.
+           */
+          if (!effect.viaText && target === null && ctx.quoted?.doc) {
+            const q = ctx.quoted.doc;
+            if (q.status === "draft") {
+              extra.push(
+                lines(
+                  `✏️ ${b("That one is still a draft")}, so nothing has gone to your client yet.`,
+                  `Tell me what to change, like ${b("make it 400k")} or ${b("change the client to Zenith")}, or tap ${b("Change it")} under it.`,
+                ),
+              );
+              break;
+            }
+            if (q.type === "invoice" && q.number !== null) target = q.number;
+          }
           if (effect.viaText && target === null) {
             const q = ctx.quoted?.doc;
             if (q && q.status !== "draft" && q.type === "invoice" && q.number !== null) target = q.number;
@@ -1998,7 +2016,37 @@ async function runEffects(
           );
           const found = rows[0];
           if (!found) {
-            extra.push(target === null ? "📭 There is no invoice to change yet." : notFoundMessage({ number: target }));
+            if (target === null) {
+              extra.push("📭 There is no invoice to change yet.");
+              break;
+            }
+            /*
+             * Not an invoice by that number (3 December 2026): "Edit invoice
+             * 23" got "I cannot find invoice 23" and they went round in
+             * circles. Say what #23 is, if anything, and offer the latest.
+             */
+            const { rows: other } = await db().query<{ type: string; status: string }>(
+              `SELECT type, status::text FROM documents WHERE user_id = $1 AND number = $2 AND type <> 'invoice' LIMIT 1`,
+              [userId, target],
+            );
+            const { rows: latest } = await db().query<{ number: number }>(
+              `SELECT number FROM documents WHERE user_id = $1 AND type = 'invoice' AND number IS NOT NULL AND status <> 'draft'
+                ORDER BY COALESCE(sent_at, created_at) DESC LIMIT 1`,
+              [userId],
+            );
+            const what = other[0]?.type === "quote" ? "a quote" : other[0]?.type === "payment_request" ? "a payment request" : null;
+            extra.push(
+              what
+                ? lines(
+                    `🔍 ${b(`#${target} is ${what}`)}, not an invoice, and only invoices can be changed after sending.`,
+                    `Send a new one with the change, then reply ${b(`cancel ${other[0]!.type === "quote" ? "quote" : "invoice"} ${target}`)}.`,
+                  )
+                : lines(
+                    `🔍 I can't find ${b(`invoice #${target}`)}.`,
+                    latest[0] ? `Your latest invoice is ${b(`#${latest[0].number}`)}.` : "You have no sent invoices yet.",
+                  ),
+            );
+            if (!what && latest[0] && ctx.phone) buttons = [{ id: `edit invoice ${latest[0].number}`, title: `Edit #${latest[0].number}` }];
             break;
           }
           const shown = String(found.number).padStart(4, "0");
@@ -3111,7 +3159,11 @@ async function runEffects(
           let fromQuote = false;
           if (number === null && ctx.quoted?.known && QUOTABLE.has(effect.intent)) {
             const q = ctx.quoted.doc;
-            if (!q || q.status === "draft" || q.number === null) {
+            // "Paid" under a card with no sent invoice behind it: not "nothing
+            // was sent", which answers a different question; worked out below.
+            if ((!q || q.status === "draft" || q.number === null) && effect.intent === "record_payment") {
+              // falls through to the only-open-invoice rule
+            } else if (!q || q.status === "draft" || q.number === null) {
               extra.push(
                 lines(
                   `✅ ${b("Nothing was sent from that message.")}`,
@@ -3120,8 +3172,10 @@ async function runEffects(
               );
               break;
             }
-            number = q.number;
-            fromQuote = true;
+            else {
+              number = q.number;
+              fromQuote = true;
+            }
           }
 
           /*
@@ -3130,7 +3184,7 @@ async function runEffects(
            * send me the invoice" was answered "Which one?" by somebody with a
            * single unpaid invoice. With several open, it still asks.
            */
-          if (number === null && !ctx.parsed?.clientName && (effect.intent === "status" || effect.intent === "resend_document")) {
+          if (number === null && !ctx.parsed?.clientName && (effect.intent === "status" || effect.intent === "resend_document" || effect.intent === "record_payment")) {
             const open = await db().query<{ number: number }>(
               `SELECT number FROM documents
                 WHERE user_id = $1 AND number IS NOT NULL
