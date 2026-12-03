@@ -782,7 +782,7 @@ function partsBlock(doc: PublicDocument, today: Civil): string {
        * date at all (3 December 2026). Until the day comes the part is "Next",
        * with its date under it like the rest; it can still be paid early.
        */
-      const ahead = p.status === "payable" && p.dueOn !== null && compare(p.dueOn, today) > 0;
+      const ahead = p.status === "payable" && Boolean(p.dueOn && today) && compare(p.dueOn!, today) > 0;
       const tag = quote ? "" : done ? "Paid" : p.status === "payable" ? (ahead ? "Next" : "Due now") : "Later";
       /*
        * The date, for every part but the first.
