@@ -352,3 +352,35 @@ describe("the parts of a split invoice priced abroad", () => {
     assert.equal(parts.match(/\$166\.66/g)?.length, 1);
   });
 });
+
+/*
+ * "Deposit due Friday" showed Friday on the draft and "Due now", with no
+ * date, on the client's page (3 December 2026).
+ */
+describe("a deposit with a date of its own, on the page", () => {
+  const part = (i: number, status: "payable" | "pending", dueOn: Civil | null) => ({
+    id: `p${i}`, position: i, label: i === 0 ? "50% deposit" : "Balance",
+    amountKobo: 331_750_00, status, paidAt: null, dueOn,
+  });
+  const rows = (dueOn: Civil | null) => {
+    const html = renderDocument(
+      page({ foreign: null, parts: [part(0, "payable", dueOn), part(1, "pending", { y: 2026, m: 10, d: 2 })] } as Partial<PublicDocument>),
+      TODAY,
+      { token: "a".repeat(32) },
+    );
+    return html.slice(html.indexOf('class="parts"'), html.indexOf('class="parts"') + 1500);
+  };
+
+  it("says Next and the date while the day is still ahead", () => {
+    const r = rows({ y: 2026, m: 9, d: 26 });
+    assert.doesNotMatch(r, /Due now/);
+    assert.match(r, /class="tag">Next</);
+    assert.match(r, /class="on">[^<]*26 Sep/);
+  });
+
+  it("says Due now on the day, and after", () => {
+    assert.match(rows(TODAY), /Due now/);
+    assert.match(rows({ y: 2026, m: 9, d: 20 }), /Due now/);
+    assert.match(rows(null), /Due now/);
+  });
+});

@@ -776,7 +776,14 @@ function partsBlock(doc: PublicDocument, today: Civil): string {
   const rows = doc.parts
     .map((p, i) => {
       const done = p.status === "paid";
-      const tag = quote ? "" : done ? "Paid" : p.status === "payable" ? "Due now" : "Later";
+      /*
+       * "Due now" only once it is. A sender who said "deposit due Friday" saw
+       * Friday on their draft while the client's page said "Due now" with no
+       * date at all (3 December 2026). Until the day comes the part is "Next",
+       * with its date under it like the rest; it can still be paid early.
+       */
+      const ahead = p.status === "payable" && p.dueOn !== null && compare(p.dueOn, today) > 0;
+      const tag = quote ? "" : done ? "Paid" : p.status === "payable" ? (ahead ? "Next" : "Due now") : "Later";
       /*
        * The date, for every part but the first.
        *
@@ -785,7 +792,7 @@ function partsBlock(doc: PublicDocument, today: Civil): string {
        * says today more plainly than today's date would — and on a quote
        * there are no tags at all, so every row carries its date.
        */
-      const on = p.dueOn && (quote || i > 0) ? formatFriendly(p.dueOn, today) : null;
+      const on = p.dueOn && (quote || i > 0 || ahead) ? formatFriendly(p.dueOn, today) : null;
       return `<div class="part${done && !quote ? " done" : ""}">
         <span class="who">${esc(p.label)}${tag ? `<span class="tag">${tag}</span>` : ""}${
           on ? `<span class="on">${esc(on)}</span>` : ""
