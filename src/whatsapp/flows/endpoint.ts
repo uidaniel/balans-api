@@ -700,7 +700,9 @@ export async function paymentStep(
       own_details: "",
       own_help: savedDetails
         ? `Now: ${savedDetails.length > 60 ? `${savedDetails.slice(0, 59)}…` : savedDetails}. Leave empty to keep it.`
-        : "How your client should pay you. Saved for next time.",
+        : abroad
+          ? "E.g. M-Pesa 0712 345 678, or your bank and account number. Saved for next time."
+          : "How your client should pay you. Saved for next time.",
     },
   };
 }

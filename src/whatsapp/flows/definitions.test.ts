@@ -819,3 +819,14 @@ describe("line items on the document forms", () => {
     assert.ok(!names.some((n) => typeof n === "string" && n.startsWith("item_")));
   });
 });
+
+// "I wasn't asked", from a sender in Kenya who set up without them (3 December 2026).
+describe("payment details at setup outside Nigeria", () => {
+  it("are named and shown by example, within WhatsApp's 80 characters", () => {
+    const box = JSON.stringify(FLOWS).match(/\{[^{}]*"name":"pay_details"[^{}]*\}/)?.[0] ?? "";
+    assert.match(box, /"label":"Pay me via"/);
+    const help = /"helper-text":"([^"]+)"/.exec(box)?.[1] ?? "";
+    assert.match(help, /M-Pesa/);
+    assert.ok(help.length <= 80, `${help.length} characters`);
+  });
+});

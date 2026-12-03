@@ -296,11 +296,18 @@ function abroadScreen(): Record<string, unknown> {
           name: "abroad_form",
           "error-messages": "${data.error_messages}",
           children: [
+            /*
+             * Named, with examples (3 December 2026). "Details" with "you can
+             * add this later" under it read as optional extra, and a sender
+             * in Kenya set up without it and said they were never asked for
+             * how they get paid. The examples are the ways people abroad
+             * actually are: mobile money, a local bank, PayPal.
+             */
             {
               type: "TextArea",
               name: "pay_details",
-              label: "Details",
-              "helper-text": "Whatever your clients need to pay you. You can add this later.",
+              label: "Pay me via",
+              "helper-text": "E.g. M-Pesa 0712 345 678, Equity Bank 0123456789 or PayPal you@email.com",
               required: false,
               "max-length": 600,
             },
