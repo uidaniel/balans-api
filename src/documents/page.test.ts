@@ -591,6 +591,32 @@ describe("the invitation (5 November 2026)", () => {
     const html = renderDocument(doc({ plan: "pro", senderPaid: false }), TODAY, { token: "a".repeat(32) });
     assert.match(html, /class="invite"/);
   });
+
+  // A blue button with black words on it, on a blue brand's page (3 December 2026).
+  it("stays Balans gold on a page in the sender's colour", () => {
+    const html = renderDocument(doc({ plan: "pro", senderPaid: false, brandColor: "#1E5BD8" }), TODAY, { token: "a".repeat(32) });
+    const css = [...html.matchAll(/a\.invite-btn\{[^}]*\}/g)].map((m) => m[0]);
+    assert.match(css.at(-1)!, /background:#F5B82E;color:#08130F/);
+  });
+});
+
+// White on a white card, on every Pro page with a colour (3 December 2026).
+describe("I've paid, on a page in the sender's colour", () => {
+  it("is not forced to the colour meant for words on their colour", () => {
+    const html = renderDocument(
+      doc({ plan: "pro", brandColor: "#1E5BD8", paymentDetails: "0111218204\nMpesa" } as never),
+      TODAY,
+      { token: "a".repeat(32) },
+    );
+    assert.match(html, /class="tcopy claim-btn"/);
+    const forced = [...html.matchAll(/([^{}<>]*)\{[^}]*!important[^}]*\}/g)].map((m) => m[1]!);
+    assert.ok(forced.length > 0);
+    for (const sel of forced) {
+      for (const one of sel.split(",")) {
+        if (one.trim().startsWith("button.tcopy")) assert.match(one, /:not\(\.claim-btn\)/, sel);
+      }
+    }
+  });
 });
 
 describe("one invitation, not two", () => {

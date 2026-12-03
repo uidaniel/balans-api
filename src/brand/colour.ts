@@ -141,6 +141,11 @@ export function applyBrand(html: string, brand: string | null | undefined): stri
     .replace(/#ffc848/gi, colour);
   // The pay page's buttons: the one place outside a layout's own brand rules
   // (pdf/kit.ts `brand`) where words sit on the accent.
-  const rule = `<style>button.pay-btn,a.pay-btn,button.tcopy{color:${on}!important}</style>`;
+  //
+  // Not "I've paid": it is an outline with no fill, drawn in the colour of
+  // the card it sits on. Forced to white it was white on a white card, and
+  // on every Pro page with a colour, the client had no button to say they
+  // had paid (3 December 2026).
+  const rule = `<style>button.pay-btn,a.pay-btn,button.tcopy:not(.claim-btn){color:${on}!important}</style>`;
   return swapped.includes("</head>") ? swapped.replace("</head>", `${rule}</head>`) : swapped + rule;
 }

@@ -684,7 +684,17 @@ export function renderDocument(...args: Parameters<typeof renderDocumentPage>): 
           `button.pay-btn,a.pay-btn,button.tcopy{background:${k.c};box-shadow:none}</style></head>`,
       )
     : html;
-  return applyBrand(band, doc.brandColor);
+  const branded = applyBrand(band, doc.brandColor);
+  /*
+   * The invitation stays ours. It is Balans asking the client to try Balans,
+   * so it wears Balans gold, not the sender's colour. The swap above turned
+   * it into their colour with our near-black words on it: on a blue brand, a
+   * blue button with black text (3 December 2026). Added after the swap so
+   * the swap cannot reach it.
+   */
+  return branded.includes('class="invite-btn"')
+    ? branded.replace("</head>", `<style>a.invite-btn{background:#F5B82E;color:#08130F}</style></head>`)
+    : branded;
 }
 
 /** The word over the headline figure: what it is, as the client reads it. */
